@@ -9,7 +9,7 @@ jobs:
   tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Unit tests (sound fingerprints, levels, stability)
         run: |
           cmake -S . -B build-tests -DLD_TESTS_ONLY=ON -DCMAKE_BUILD_TYPE=Release
@@ -18,9 +18,9 @@ jobs:
 
   macos:
     needs: tests
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build (AU, VST3, AAX unsigned, Standalone)
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -42,10 +42,10 @@ jobs:
     needs: tests
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build (VST3, AAX unsigned, Standalone)
         run: |
-          cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+          cmake -S . -B build -A x64   # newest Visual Studio on the runner
           cmake --build build --config Release -j 4
       - name: Validate with pluginval
         shell: pwsh
