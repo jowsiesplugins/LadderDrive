@@ -28,3 +28,7 @@ Eden*/
 *.swp
 .vscode/
 .idea/
+
+# Release output (DMG, notarisation log)
+release/
+*.dmg

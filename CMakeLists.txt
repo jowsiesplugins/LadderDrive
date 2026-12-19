@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(LadderDrive VERSION 0.7.2)
+project(LadderDrive VERSION 1.0.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "")
@@ -46,7 +46,8 @@ endif()
 
 # Plug-in identity. Never change the manufacturer and plug-in codes after release: hosts use them to recall sessions.
 juce_add_plugin(LadderDrive
-    COMPANY_NAME "Jowsie's plug-ins"
+    COMPANY_NAME "Jowsie's Plug-ins"
+    COMPANY_WEBSITE "https://jowsiesplugins.github.io/ladderdrive/"
     BUNDLE_ID com.jowsiesplugins.LadderDrive
     PLUGIN_MANUFACTURER_CODE Jows
     PLUGIN_CODE Ldrv
@@ -55,6 +56,8 @@ juce_add_plugin(LadderDrive
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
     COPY_PLUGIN_AFTER_BUILD ${LD_COPY}
+    MICROPHONE_PERMISSION_ENABLED TRUE   # the stand-alone app asks before it uses the audio input
+    MICROPHONE_PERMISSION_TEXT "LadderDrive uses the audio input to process the sound of your instrument."
     AAX_CATEGORY Harmonic
     AAX_COPY_DIR "${CMAKE_BINARY_DIR}/AAX")   # Pro Tools' folder needs admin rights: build_mac.sh opens the folder to drag it from
 

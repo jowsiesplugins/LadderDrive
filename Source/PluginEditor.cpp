@@ -110,6 +110,249 @@ void LadderDriveEditor::Bubble::paint (juce::Graphics& g)
     g.drawText (text, getLocalBounds(), juce::Justification::centred, false);
 }
 
+// ---------------------------------------------------------------- v1.0: About + Support LadderDrive
+namespace
+{
+const juce::Colour ink (0xff2c2c2c), hoverCol (0xffededa9), pressedCol (0xffdcdc8c), focusCol (0xfff6ff00), greyText (0xffa9a79a);
+const char* const websiteUrl = "https://jowsiesplugins.github.io/ladderdrive/";
+const char* const githubUrl  = "https://github.com/jowsiesplugins/LadderDrive";
+const char* const supportUrl = "https://jowsiesplugins.github.io/ladderdrive/#support";
+// lucide "heart" (ISC licence), 24 x 24 view box, numbers spaced out for JUCE's SVG path parser
+const char* const heartSvg = "M2 9.5 a5.5 5.5 0 0 1 9.591 -3.676 a0.56 0.56 0 0 0 0.818 0 A5.49 5.49 0 0 1 22 9.5 c0 2.29 -1.5 4 -3 5.5 "
+                             "l-5.492 5.313 a2 2 0 0 1 -3 0.019 L5 15 c-1.5 -1.5 -3 -3.2 -3 -5.5 Z";
+
+// keyboard focus ring like the website: a 3-unit gap in the panel colour, then 3 units of #F6FF00 (never thinner than 1.5 px)
+void focusRing (juce::Graphics& g, R r, float radius, float scale)
+{
+    const float t = juce::jmax (3.0f, 1.5f / scale);
+    g.setColour (ink);      g.drawRoundedRectangle (r.expanded (t * 0.5f), radius + t * 0.5f, t);
+    g.setColour (focusCol); g.drawRoundedRectangle (r.expanded (t * 1.5f), radius + t * 1.5f, t);
+}
+}
+
+HeaderButton::HeaderButton (const juce::String& name, const juce::String& t, bool s, juce::Typeface::Ptr f)
+    : juce::Button (name), text (t), support (s), face (f)
+{
+    heart = juce::Drawable::parseSVGPath (heartSvg);
+    setTitle (name); setMouseCursor (juce::MouseCursor::PointingHandCursor);
+    setWantsKeyboardFocus (true); setMouseClickGrabsKeyboardFocus (false);   // the focus ring is for the keyboard only
+}
+
+juce::Font HeaderButton::font() const { return juce::Font (juce::FontOptions (face).withPointHeight (36.0f)); }
+
+float HeaderButton::designWidth() const
+{
+    const float w = juce::GlyphArrangement::getStringWidth (font(), text);
+    return support ? 16.0f + 36.0f + 10.0f + w + 10.0f + 36.0f + 16.0f : 8.0f + 16.0f + w + 16.0f + 8.0f;
+}
+
+bool HeaderButton::hitTest (int x, int y)
+{
+    return R (margin * scale, margin * scale, designWidth() * scale, height * scale).contains ((float) x, (float) y);
+}
+
+void HeaderButton::paintButton (juce::Graphics& g, bool highlighted, bool down)
+{
+    g.addTransform (juce::AffineTransform::scale (scale));
+    const float w = designWidth();
+    const R r (margin, margin, w, height);
+    const juce::Colour c = down ? pressedCol : highlighted ? hoverCol : cream;
+    if (highlighted && ! down)   // hover glow: 0 4 4 rgba(246, 255, 0, .25)
+    {
+        juce::Path p; p.addRoundedRectangle (r.translated (0.0f, 4.0f), 32.0f);
+        juce::DropShadow (focusCol.withAlpha (0.25f), 4, {}).drawForPath (g, p);
+    }
+    g.setFont (font());
+    if (support)
+    {
+        g.setColour (c); g.fillRoundedRectangle (r, 32.0f);
+        g.setColour (ink);
+        const float tw = w - 2.0f * (16.0f + 36.0f + 10.0f), hy = margin + (height - 36.0f) / 2.0f;
+        for (float hx : { margin + 16.0f, margin + w - 16.0f - 36.0f })
+        {
+            const auto tr = juce::AffineTransform::scale (1.5f).translated (hx, hy);
+            g.fillPath (heart, tr);
+            g.strokePath (heart, juce::PathStrokeType (1.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded), tr);
+        }
+        g.drawText (text, R (margin + 16.0f + 36.0f + 10.0f, margin, tw + 2.0f, height), juce::Justification::centredLeft, false);
+    }
+    else
+    {
+        g.setColour (ink); g.fillRoundedRectangle (r, 32.0f);
+        g.setColour (c);   g.drawRoundedRectangle (r.reduced (4.0f), 28.0f, 8.0f);
+        g.drawText (text, r, juce::Justification::centred, false);
+    }
+    if (hasKeyboardFocus (false)) focusRing (g, r, 32.0f, scale);
+}
+
+TextLink::TextLink (const juce::String& t, const juce::String& u, juce::Typeface::Ptr f) : juce::Button (t), url (u), face (f)
+{
+    setTitle (t); setTooltip (u); setMouseCursor (juce::MouseCursor::PointingHandCursor);
+    setWantsKeyboardFocus (true); setMouseClickGrabsKeyboardFocus (false);
+}
+
+float TextLink::designWidth() const
+{
+    return juce::GlyphArrangement::getStringWidth (juce::Font (juce::FontOptions (face).withPointHeight (40.0f)), getButtonText());
+}
+
+void TextLink::paintButton (juce::Graphics& g, bool highlighted, bool)
+{
+    g.addTransform (juce::AffineTransform::scale (scale));
+    const juce::Font f (juce::FontOptions (face).withPointHeight (40.0f));
+    const float w = designWidth(), base = pad + (lineH - f.getHeight()) / 2.0f + f.getAscent();
+    g.setColour (highlighted ? hoverCol : cream); g.setFont (f);
+    g.drawSingleLineText (getButtonText(), juce::roundToInt (pad), juce::roundToInt (base));
+    g.fillRect (R (pad, base + 6.0f, w, 4.0f));   // underline
+    if (hasKeyboardFocus (false)) focusRing (g, R (pad - 6.0f, pad, w + 12.0f, lineH + 4.0f), 8.0f, scale);
+}
+
+void TextLink::clicked()
+{
+    url.launchInDefaultBrowser();
+    if (onOpened) onOpened();
+}
+
+void AboutPanel::CloseButton::paintButton (juce::Graphics& g, bool highlighted, bool down)
+{
+    g.addTransform (juce::AffineTransform::scale (scale));
+    const R r (margin, margin, size, size);
+    g.setColour (down ? pressedCol : highlighted ? hoverCol : cream);
+    const auto x = r.reduced (24.0f);
+    juce::Path p; p.startNewSubPath (x.getTopLeft()); p.lineTo (x.getBottomRight()); p.startNewSubPath (x.getTopRight()); p.lineTo (x.getBottomLeft());
+    g.strokePath (p, juce::PathStrokeType (7.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    if (hasKeyboardFocus (false)) focusRing (g, r, 16.0f, scale);
+}
+
+AboutPanel::AboutPanel (juce::Typeface::Ptr, juce::Typeface::Ptr xb, juce::Typeface::Ptr t)
+    : extraBold (xb), textFace (t),
+      website ("Website", websiteUrl, t), github ("Source code on GitHub", githubUrl, t), support ("Support LadderDrive", supportUrl, t)
+{
+    setTitle ("About LadderDrive"); setWantsKeyboardFocus (true);
+    setFocusContainerType (juce::Component::FocusContainerType::keyboardFocusContainer);   // Tab stays inside the window
+    closeButton.setTitle ("Close"); closeButton.setMouseCursor (juce::MouseCursor::PointingHandCursor);
+    closeButton.setWantsKeyboardFocus (true); closeButton.setMouseClickGrabsKeyboardFocus (false);
+    closeButton.onClick = [this] { close(); };
+    int n = 1;
+    for (juce::Component* c : { (juce::Component*) &closeButton, (juce::Component*) &website, (juce::Component*) &github, (juce::Component*) &support })
+    { addAndMakeVisible (c); c->setExplicitFocusOrder (n++); }
+    for (auto* l : { &website, &github, &support }) l->onOpened = [this] { close(); };
+    layout();
+}
+
+std::vector<juce::String> AboutPanel::wrap (const juce::String& text, const juce::Font& f, float width) const
+{
+    std::vector<juce::String> out; juce::String line;
+    for (auto& word : juce::StringArray::fromTokens (text, " ", {}))
+    {
+        const auto test = line.isEmpty() ? word : line + " " + word;
+        if (line.isNotEmpty() && juce::GlyphArrangement::getStringWidth (f, test) > width) { out.push_back (line); line = word; }
+        else line = test;
+    }
+    if (line.isNotEmpty()) out.push_back (line);
+    return out;
+}
+
+void AboutPanel::layout()   // the approved preview: 1500-unit card, 8-unit border, padding 70 / 80 / 64
+{
+    lines.clear();
+    const float contentW = 1500.0f - 16.0f - 160.0f;
+    float y = 78.0f + 84.0f + 10.0f;   // under the title
+    lines.push_back ({ juce::String ("Version ") + JucePlugin_VersionString + juce::String (juce::CharPointer_UTF8 (" \xc2\xb7 Jowsie's Plug-ins")), y, 40.0f, greyText });
+    y += 58.0f + 40.0f;
+    const juce::Font body (juce::FontOptions (textFace).withPointHeight (40.0f));
+    for (auto& l : wrap ("An open-source homage to the Moog MF Drive. Free to use, and free to change and share under the GNU AGPL v3.", body, contentW))
+    { lines.push_back ({ l, y, 40.0f, cream }); y += 58.0f; }
+    y += 26.0f;
+    linksY = y; y += 58.0f + 40.0f;
+    const juce::Font small (juce::FontOptions (textFace).withPointHeight (30.0f));
+    for (auto& l : wrap ("Built with JUCE. Fonts: Baloo by Ek Type (SIL OFL). VST is a registered trademark of Steinberg Media Technologies GmbH. "
+                         "AAX and Pro Tools are trademarks of Avid Technology, Inc. Moog and MF Drive are trademarks of Moog Music Inc. "
+                         "LadderDrive is not affiliated with or endorsed by Moog Music.", small, contentW))
+    { lines.push_back ({ l, y, 30.0f, greyText }); y += 43.5f; }
+    cardH = y + 26.0f + 64.0f + 8.0f;
+    sepW = juce::GlyphArrangement::getStringWidth (body, juce::String (juce::CharPointer_UTF8 ("\xc2\xa0 \xc2\xb7 \xc2\xa0")));
+    juce::String all = "LadderDrive. "; for (auto& l : lines) all << l.text << " ";
+    setDescription (all.trim());   // screen readers read the window's text
+}
+
+R AboutPanel::card() const { return R ((designW - 1500.0f) / 2.0f, (designH - cardH) / 2.0f, 1500.0f, cardH); }
+
+void AboutPanel::resized()
+{
+    const float sc = (float) getWidth() / designW;
+    const auto c = card();
+    closeButton.scale = sc;
+    const float cm = CloseButton::margin, cs = CloseButton::size;
+    closeButton.setBounds (R ((c.getRight() - 8.0f - 36.0f - cs - cm) * sc, (c.getY() + 8.0f + 30.0f - cm) * sc, (cs + 2 * cm) * sc, (cs + 2 * cm) * sc).toNearestInt());
+    float x = c.getX() + 88.0f;
+    for (auto* l : { &website, &github, &support })
+    {
+        l->scale = sc;
+        const float w = l->designWidth(), p = TextLink::pad;
+        l->setBounds (R ((x - p) * sc, (c.getY() + linksY - p) * sc, (w + 2 * p) * sc, (TextLink::lineH + 2 * p) * sc).toNearestInt());
+        x += w + sepW;
+    }
+}
+
+void AboutPanel::paint (juce::Graphics& g)
+{
+    g.fillAll (juce::Colour::fromFloatRGBA (20 / 255.0f, 20 / 255.0f, 19 / 255.0f, 0.72f));
+    g.addTransform (juce::AffineTransform::scale ((float) getWidth() / designW));
+    const auto c = card();
+    g.setColour (ink);   g.fillRoundedRectangle (c, 32.0f);
+    g.setColour (cream); g.drawRoundedRectangle (c.reduced (4.0f), 28.0f, 8.0f);
+    const float x0 = c.getX() + 88.0f;
+    {   // LADDERDRIVE, letter-spaced 0.12 em
+        const juce::Font f (juce::FontOptions (extraBold).withPointHeight (84.0f)); g.setFont (f);
+        float x = x0;
+        for (auto ch : juce::String ("LADDERDRIVE"))
+        {
+            const auto s = juce::String::charToString (ch);
+            g.drawText (s, R (x, c.getY() + 78.0f, 200.0f, 84.0f), juce::Justification::centredLeft, false);
+            x += juce::GlyphArrangement::getStringWidth (f, s) + 0.12f * 84.0f;
+        }
+    }
+    for (auto& l : lines)
+    {
+        g.setColour (l.colour); g.setFont (juce::Font (juce::FontOptions (textFace).withPointHeight (l.size)));
+        g.drawText (l.text, R (x0, c.getY() + l.y, 1324.0f, l.size * 1.45f), juce::Justification::centredLeft, false);
+    }
+    g.setColour (cream); g.setFont (juce::Font (juce::FontOptions (textFace).withPointHeight (40.0f)));   // the dots between the links
+    float x = x0;
+    for (auto* l : { &website, &github })
+    {
+        x += l->designWidth();
+        g.drawText (juce::String (juce::CharPointer_UTF8 ("\xc2\xb7")), R (x, c.getY() + linksY, sepW, TextLink::lineH), juce::Justification::centred, false);
+        x += sepW;
+    }
+}
+
+void AboutPanel::open (bool fromKeyboard)
+{
+    keyboard = fromKeyboard;
+    setVisible (true); toFront (false);
+    if (keyboard) closeButton.grabKeyboardFocus(); else grabKeyboardFocus();
+}
+
+void AboutPanel::close()
+{
+    setVisible (false);
+    if (onClosed) onClosed (keyboard);
+}
+
+void AboutPanel::mouseDown (const juce::MouseEvent& e)   // a click outside the card closes the window
+{
+    const float sc = (float) getWidth() / designW;
+    if (! card().contains (e.position / sc)) close();
+}
+
+bool AboutPanel::keyPressed (const juce::KeyPress& k)
+{
+    if (k == juce::KeyPress::escapeKey) { close(); return true; }
+    return false;
+}
+
 // ---------------------------------------------------------------- editor
 LadderDriveEditor::LadderDriveEditor (LadderDriveProcessor& p) : AudioProcessorEditor (&p), processor (p)
 {
@@ -123,6 +366,15 @@ LadderDriveEditor::LadderDriveEditor (LadderDriveProcessor& p) : AudioProcessorE
     bold = juce::Typeface::createSystemTypefaceFor (BinaryData::BalooBhai2Bold_ttf, BinaryData::BalooBhai2Bold_ttfSize);
     extraBold = juce::Typeface::createSystemTypefaceFor (BinaryData::BalooBhai2ExtraBold_ttf, BinaryData::BalooBhai2ExtraBold_ttfSize);
     numbers = juce::Typeface::createSystemTypefaceFor (BinaryData::Baloo2Bold_ttf, BinaryData::Baloo2Bold_ttfSize);
+
+    // v1.0: About + Support LadderDrive, top right (tops level with the title's capitals)
+    aboutButton = std::make_unique<HeaderButton> ("About LadderDrive", "About", false, bold);
+    supportButton = std::make_unique<HeaderButton> ("Support LadderDrive (opens the website)", "Support LadderDrive", true, bold);
+    addAndMakeVisible (*aboutButton); addAndMakeVisible (*supportButton);
+    supportButton->onClick = [] { juce::URL (supportUrl).launchInDefaultBrowser(); };
+    about = std::make_unique<AboutPanel> (bold, extraBold, numbers);
+    aboutButton->onClick = [this] { about->open (aboutButton->hasKeyboardFocus (false)); };
+    about->onClosed = [this] (bool fromKeyboard) { if (fromKeyboard) aboutButton->grabKeyboardFocus(); };
 
     // sliders: track left x, track bottom line y (same numbers as the Lab)
     addSlider ("trim", 762.0f, 714.6f);  addSlider ("outdb", 1691.5f, 714.6f); addSlider ("gain", 2621.0f, 715.2f);   // v0.6.5: Input Type gone, spread evenly
@@ -171,6 +423,7 @@ LadderDriveEditor::LadderDriveEditor (LadderDriveProcessor& p) : AudioProcessorE
     valueEditor.onFocusLost = [this] { valueEditor.setVisible (false); editing = nullptr; };
 
     addChildComponent (bubble); bubble.setInterceptsMouseClicks (false, false); bubble.setAlwaysOnTop (true);
+    addChildComponent (*about); about->setAlwaysOnTop (true);   // over everything, the value bubble included
 
     constrainer.setFixedAspectRatio (designW / designH);
     constrainer.setSizeLimits (800, juce::roundToInt (800 * designH / designW), 1600, juce::roundToInt (1600 * designH / designW));   // labels never below 12 px
@@ -179,7 +432,7 @@ LadderDriveEditor::LadderDriveEditor (LadderDriveProcessor& p) : AudioProcessorE
     {
         auto sl = [this] (const char* id) -> juce::Component* { for (auto& s : sliders) if (s->id == id) return &s->slider; return nullptr; };
         auto pad = [this] (const char* name) -> juce::Component* { for (auto& p : pads) if (p->button->getName() == name) return p->button.get(); return nullptr; };
-        juce::Component* order[] = { onPad, sl ("trim"), sl ("outdb"), sl ("gain"), pad ("More drive"), sl ("tone"), pad ("Bright"), sl ("filter"),
+        juce::Component* order[] = { aboutButton.get(), supportButton.get(), onPad, sl ("trim"), sl ("outdb"), sl ("gain"), pad ("More drive"), sl ("tone"), pad ("Bright"), sl ("filter"),
                                      pad ("Peak"), sl ("lfo_rate"), pad ("LFO tempo sync"), wavePads[0], wavePads[1], wavePads[2], wavePads[3],
                                      sl ("lfo_filter"), sl ("lfo_tone") };
         int n = 1; for (auto* c : order) if (c != nullptr) { c->setExplicitFocusOrder (n++); c->setWantsKeyboardFocus (true); }
@@ -275,6 +528,17 @@ void LadderDriveEditor::resized()
     lnf.scale = sc;
     for (auto& s : sliders) s->slider.setBounds (R (s->x * sc, (Y (s->y) - 45.0f) * sc, 459.0f * sc, 90.0f * sc).toNearestInt());
     for (auto& p : pads) { p->button->scale = sc; const float m = PadButton::glowMargin; p->button->setBounds (R ((p->x - m) * sc, (Y (p->y) - m) * sc, (80.0f + 2 * m) * sc, (80.0f + 2 * m) * sc).toNearestInt()); }
+    {   // About + Support LadderDrive: right edge 82 units from the panel's edge, 24 units apart, tops at 146
+        const float m = HeaderButton::margin, top = 146.0f;
+        float x = designW - 82.0f;
+        for (auto* b : { supportButton.get(), aboutButton.get() })
+        {
+            b->scale = sc; const float w = b->designWidth(); x -= w;
+            b->setBounds (R ((x - m) * sc, (top - m) * sc, (w + 2 * m) * sc, (HeaderButton::height + 2 * m) * sc).toNearestInt());
+            x -= 24.0f;
+        }
+    }
+    about->setBounds (getLocalBounds());
     if (bubbleFor != nullptr) showBubble (*bubbleFor);
 }
 

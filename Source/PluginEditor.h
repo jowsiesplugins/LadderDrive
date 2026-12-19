@@ -2,7 +2,7 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "PluginProcessor.h"
 
-// LadderDrive v0.6.3 panel: the Figma "FullUI" V1.1 (3210 x 1848 design units) drawn scaled, 1000 x 576 px by default (resizable,
+// LadderDrive v1.0 panel: the Figma "FullUI" V1.1 (3210 x 1848 design units) drawn scaled, 1000 x 576 px by default (resizable,
 // fixed aspect). Sliders: drag or click the track, double-click resets, hover shows the value; arrow keys when focused.
 class PanelLookAndFeel : public juce::LookAndFeel_V4
 {
@@ -42,6 +42,70 @@ public:
     float scale = 1000.0f / 3210.0f;
 private:
     juce::Image off, on; bool blue;
+};
+
+// v1.0: the About and Support LadderDrive buttons, top right (Figma "Buttons", website colours). Drawn in design units like the panel;
+// the component has room around the button for the hover glow and the keyboard focus ring.
+class HeaderButton : public juce::Button
+{
+public:
+    HeaderButton (const juce::String& name, const juce::String& text, bool support, juce::Typeface::Ptr face);
+    void paintButton (juce::Graphics&, bool highlighted, bool down) override;
+    bool hitTest (int x, int y) override;
+    float designWidth() const;   // width of the button itself, in design units
+    static constexpr float margin = 20.0f, height = 89.0f;
+    float scale = 1000.0f / 3210.0f;
+private:
+    juce::String text; bool support; juce::Typeface::Ptr face; juce::Path heart;
+    juce::Font font() const;
+};
+
+// A text link (underlined, website colours) for the About window
+class TextLink : public juce::Button
+{
+public:
+    TextLink (const juce::String& text, const juce::String& url, juce::Typeface::Ptr face);
+    void paintButton (juce::Graphics&, bool highlighted, bool down) override;
+    void clicked() override;
+    float designWidth() const;
+    static constexpr float pad = 20.0f, lineH = 58.0f;   // room around the text for the focus ring; line height
+    float scale = 1000.0f / 3210.0f;
+    juce::URL url;
+    std::function<void()> onOpened;
+private:
+    juce::Typeface::Ptr face;
+};
+
+// The About window: a card over the dimmed panel. Esc, the X or a click outside the card closes it.
+class AboutPanel : public juce::Component
+{
+public:
+    AboutPanel (juce::Typeface::Ptr bold, juce::Typeface::Ptr extraBold, juce::Typeface::Ptr text);
+    void open (bool fromKeyboard);
+    void close();
+    void paint (juce::Graphics&) override;
+    void resized() override;
+    void mouseDown (const juce::MouseEvent&) override;
+    bool keyPressed (const juce::KeyPress&) override;
+    std::function<void (bool fromKeyboard)> onClosed;
+private:
+    struct Line { juce::String text; float y, size; juce::Colour colour; };
+    juce::Rectangle<float> card() const;   // design units
+    void layout();
+    std::vector<juce::String> wrap (const juce::String&, const juce::Font&, float width) const;
+    class CloseButton : public juce::Button
+    {
+    public:
+        CloseButton() : juce::Button ("Close") {}
+        void paintButton (juce::Graphics&, bool highlighted, bool down) override;
+        static constexpr float size = 80.0f, margin = 20.0f;
+        float scale = 1000.0f / 3210.0f;
+    };
+    juce::Typeface::Ptr extraBold, textFace;
+    CloseButton closeButton;
+    TextLink website, github, support;
+    std::vector<Line> lines; float cardH = 0, linksY = 0, sepW = 0;
+    bool keyboard = false;
 };
 
 class LadderDriveEditor : public juce::AudioProcessorEditor, private juce::Timer
@@ -92,6 +156,8 @@ private:
     Bubble bubble; HSlider* bubbleFor = nullptr; bool dragging = false;
     bool lastSync = false;
     juce::ComponentBoundsConstrainer constrainer;
+    std::unique_ptr<HeaderButton> aboutButton, supportButton;
+    std::unique_ptr<AboutPanel> about;
 
     struct HoverListener : public juce::MouseListener
     {
