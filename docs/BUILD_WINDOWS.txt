@@ -1,0 +1,27 @@
+LadderDrive - building on Windows (64-bit)
+
+What you need (one-time, all free):
+1. Build Tools for Visual Studio (or Visual Studio Community, 2022 or newer)
+   https://visualstudio.microsoft.com/downloads/  -> "Tools for Visual Studio" -> Build Tools
+   In the installer, tick the workload "Desktop development with C++" and click Install
+   (about 6-8 GB; it includes the compiler, CMake and Ninja).
+2. Git for Windows: https://git-scm.com/download/win  (default options are fine)
+
+Build:
+1. Unzip this folder to a short path without special characters, for example C:\LadderDrive
+   (very long paths can break the Windows build).
+2. Right-click build_windows.bat and choose "Run as administrator"
+   (admin is only needed for the last step, installing into C:\Program Files\Common Files\VST3).
+   Plain double-click also works: then it builds but asks you to copy the plugin yourself.
+3. The first build downloads JUCE and takes 5-15 minutes. Later builds are faster.
+
+Result:
+- The VST3 is installed in C:\Program Files\Common Files\VST3\LadderDrive.vst3
+- LadderDrive_VST3_Windows.zip next to the script (the VST3, zipped).
+- A Standalone app: build-win\LadderDrive_artefacts\Release\Standalone\LadderDrive.exe
+
+To install the zipped VST3 on another PC: unzip it and copy the "LadderDrive.vst3" folder into
+C:\Program Files\Common Files\VST3, then rescan plugins in the DAW.
+It's a 64-bit VST3 for Windows 10/11 (x64). The AAX (for Pro Tools) is built too, unsigned: see README.md.
+
+If the build fails, the last 30 lines of the window show why.
