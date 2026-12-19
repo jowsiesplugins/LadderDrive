@@ -1,0 +1,30 @@
+# Build output
+build/
+build-*/
+build-win/
+*.aaxplugin
+*.vst3
+*.component
+*.app
+*.zip
+
+# Private signing settings and credentials: never commit
+*.conf
+*.p12
+*.pfx
+*.cer
+*.key
+*.wcg
+.jowsie/
+
+# Third-party SDKs under their own licences (Avid AAX tools, PACE Eden tools)
+Avid Dev tools/
+PACE*/
+Eden*/
+
+# OS / editor clutter
+.DS_Store
+._*
+*.swp
+.vscode/
+.idea/
