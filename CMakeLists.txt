@@ -31,7 +31,7 @@ FetchContent_Declare(JUCE
     GIT_SHALLOW ON)
 FetchContent_MakeAvailable(JUCE)
 
-# AU exists only on macOS. AAX (Pro Tools) on macOS and Windows: JUCE 8.0.4 includes the AAX SDK (2.8).
+# AU exists only on macOS; LV2 only on Linux. AAX (Pro Tools) on macOS and Windows: JUCE 8.0.4 includes the AAX SDK (2.8).
 # Windows: installing into C:\Program Files\Common Files needs admin rights, so build_windows.bat copies the plug-ins instead of the build.
 if(APPLE)
     set(LD_FORMATS AU VST3 AAX Standalone)
@@ -39,8 +39,8 @@ if(APPLE)
 elseif(WIN32)
     set(LD_FORMATS VST3 AAX Standalone)
     set(LD_COPY FALSE)
-else()
-    set(LD_FORMATS VST3 Standalone)
+else()   # Linux: VST3 and LV2 (no AU or AAX there); built and packaged by GitHub Actions
+    set(LD_FORMATS VST3 LV2 Standalone)
     set(LD_COPY FALSE)
 endif()
 
@@ -59,6 +59,7 @@ juce_add_plugin(LadderDrive
     MICROPHONE_PERMISSION_ENABLED TRUE   # the stand-alone app asks before it uses the audio input
     MICROPHONE_PERMISSION_TEXT "LadderDrive uses the audio input to process the sound of your instrument."
     AAX_CATEGORY Harmonic
+    LV2URI "https://jowsiesplugins.github.io/ladderdrive/lv2"   # LV2 identity: never change after release, like the codes above
     AAX_COPY_DIR "${CMAKE_BINARY_DIR}/AAX")   # Pro Tools' folder needs admin rights: build_mac.sh opens the folder to drag it from
 
 juce_add_binary_data(LadderDriveAssets SOURCES

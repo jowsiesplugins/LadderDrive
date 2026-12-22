@@ -60,3 +60,59 @@ jobs:
           path: |
             build/LadderDrive_artefacts/Release/VST3/LadderDrive.vst3
             build/LadderDrive_artefacts/Release/AAX/LadderDrive.aaxplugin
+
+  linux:
+    needs: tests
+    runs-on: ubuntu-22.04   # an older Ubuntu, so the plug-ins also run on older Linux systems
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libjack-jackd2-dev libfreetype-dev libfontconfig1-dev \
+            libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev \
+            libglu1-mesa-dev mesa-common-dev ladspa-sdk xvfb
+      - name: Build (VST3, LV2, Standalone)
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --config Release -j 4
+      - name: Validate with pluginval
+        run: |
+          curl -L -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Linux.zip
+          unzip -q pluginval.zip
+          xvfb-run -a ./pluginval --strictness-level 5 --skip-gui-tests --validate-in-process \
+            --validate build/LadderDrive_artefacts/Release/VST3/LadderDrive.vst3
+      - name: Package (zip with VST3, LV2 and install notes)
+        run: |
+          VERSION=$(sed -n 's/^project(LadderDrive VERSION \([0-9.]*\)).*/\1/p' CMakeLists.txt)
+          NAME="LadderDrive-$VERSION-linux"
+          mkdir -p "pkg/$NAME"
+          cp -r build/LadderDrive_artefacts/Release/VST3/LadderDrive.vst3 "pkg/$NAME/"
+          cp -r build/LadderDrive_artefacts/Release/LV2/LadderDrive.lv2 "pkg/$NAME/"
+          cp LICENSE "pkg/$NAME/LICENSE.txt"
+          cat > "pkg/$NAME/How to install.txt" <<EOT
+          LadderDrive $VERSION for Linux (x86_64) - free and open source (GNU AGPL v3)
+          https://jowsiesplugins.github.io/ladderdrive/
+
+          INSTALL (for your user; no root needed). Unzip, open a terminal in the unzipped folder, then:
+            mkdir -p ~/.vst3 ~/.lv2
+            cp -r LadderDrive.vst3 ~/.vst3/
+            cp -r LadderDrive.lv2 ~/.lv2/
+          Only copy the formats you use. Then restart your music app or rescan plug-ins
+          (Reaper, Bitwig, Ardour, Carla, ...).
+
+          UNINSTALL
+            rm -r ~/.vst3/LadderDrive.vst3 ~/.lv2/LadderDrive.lv2
+
+          Built on Ubuntu 22.04; needs a 64-bit (x86_64) Linux with X11 or XWayland.
+          Source code: https://github.com/jowsiesplugins/LadderDrive
+          EOT
+          sed -i 's/^          //' "pkg/$NAME/How to install.txt"
+          (cd pkg && zip -r -X -q "$NAME.zip" "$NAME" && sha256sum "$NAME.zip" > "$NAME.zip.sha256")
+          ls -la pkg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LadderDrive-Linux
+          path: |
+            pkg/*.zip
+            pkg/*.zip.sha256

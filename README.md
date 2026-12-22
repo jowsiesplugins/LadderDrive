@@ -2,7 +2,7 @@
 
 A free drive plug-in by **Jowsie's Plug-ins**: an analogue-modelled overdrive with a resonant ladder filter, a tone control and an LFO that sweeps the filter and tone. Modelled from measurements of a hardware pedal on my own pedalboard.
 
-Formats: AU, VST3, AAX (macOS) · VST3, AAX (Windows) · Standalone app.
+Formats: AU, VST3, AAX (macOS) · VST3, AAX (Windows) · VST3, LV2 (Linux) · Standalone app.
 
 ## Building
 
@@ -19,6 +19,13 @@ This installs the AU and VST3 for your user and builds the AAX and the Standalon
 **Windows** (Visual Studio 2022 with "Desktop development with C++")
 
 Run `build_windows.bat`. See [docs/BUILD_WINDOWS.txt](docs/BUILD_WINDOWS.txt).
+
+**Linux** (x86_64; the JUCE dependencies are listed in `.github/workflows/build.yml`, job `linux`)
+
+```
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j 4
+```
+The VST3 and LV2 end up in `build/LadderDrive_artefacts/Release/`; copy them to `~/.vst3` and `~/.lv2`.
 
 ## Tests
 
